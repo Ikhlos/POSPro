@@ -1,0 +1,46 @@
+{% if cart_items.items %}
+  {% for item in cart_items.items %}
+  <div class="cart-item">
+    <div class="flex-grow-1">
+      <div class="cart-item-name">{{ item.name|truncatechars:25 }}</div>
+      <div class="cart-item-price">{{ item.price|floatformat:0 }} so'm / {{ item.unit|default:"dona" }}</div>
+    </div>
+    <div class="qty-controls">
+      <button class="qty-btn" data-pid="{{ item.id }}" data-action="dec">−</button>
+      <input type="number" class="qty-input" id="qty_{{ item.id }}"
+        value="{{ item.quantity }}" min="1" max="{{ item.stock }}"
+        data-pid="{{ item.id }}">
+      <button class="qty-btn" data-pid="{{ item.id }}" data-action="inc">+</button>
+    </div>
+    <div class="cart-item-subtotal">{{ item.subtotal|floatformat:0 }}</div>
+    <span class="remove-btn"
+      hx-post="{% url 'remove_from_cart' item.id %}"
+      hx-target="#cartBody"
+      hx-swap="innerHTML"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+      title="O'chirish">
+      <i class="bi bi-x-lg"></i>
+    </span>
+  </div>
+  {% endfor %}
+
+  <!-- Summary -->
+  <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border)">
+    <div class="d-flex justify-content-between mb-1">
+      <span class="text-muted" style="font-size:13px">{{ cart_items.items|length }} ta mahsulot</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-weight:800;color:var(--text-primary)" id="cartTotal">
+        {{ cart_items.total|floatformat:0 }} so'm
+      </span>
+    </div>
+    <button class="btn-accent w-100 mt-2" onclick="openCheckout()" style="justify-content:center;padding:12px;">
+      <i class="bi bi-check2-circle"></i> To'lash
+    </button>
+  </div>
+
+{% else %}
+  <div class="cart-empty">
+    <i class="bi bi-cart-x"></i>
+    <div class="fw-600">Savat bo'sh</div>
+    <small>Mahsulotni bosing qo'shish uchun</small>
+  </div>
+{% endif %}

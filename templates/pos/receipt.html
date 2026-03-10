@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Chek – {{ sale.receipt_number }}{% endblock %}
+{% block page_title %}Chek{% endblock %}
+
+{% block extra_css %}{% endblock %}
+
+{% block content %}
+<div class="receipt-card">
+  <!-- Header -->
+  <div class="receipt-header">
+    <div>
+      <div class="fw-800 text-white fs-5 mb-1">🧾 Sotuv cheki</div>
+      <div class="receipt-num">{{ sale.receipt_number }}</div>
+    </div>
+    <div class="text-end">
+      <div class="text-muted" style="font-size:12px">{{ sale.created_at|date:"d.m.Y H:i" }}</div>
+      <div class="text-muted" style="font-size:12px;margin-top:3px">
+        {{ sale.seller.get_full_name|default:sale.seller.username }}
+      </div>
+      <div class="mt-1">
+        {% if sale.payment_method == 'cash' %}<span class="badge bg-success">💵 Naqd</span>
+        {% elif sale.payment_method == 'card' %}<span class="badge bg-primary">💳 Karta</span>
+        {% else %}<span class="badge bg-info">📲 O'tkazma</span>{% endif %}
+        <span class="badge bg-success ms-1">{{ sale.get_status_display }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Items -->
+  <table class="receipt-table">
+    <thead>
+      <tr>
+        <th>Mahsulot</th>
+        <th style="text-align:center">Soni</th>
+        <th style="text-align:right">Narx</th>
+        <th style="text-align:right">Jami</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in sale.items.all %}
+      <tr>
+        <td class="td-name fw-600 text-white">{{ item.product.name }}</td>
+        <td class="td-qty" style="text-align:center;color:var(--text-muted)">{{ item.quantity }}</td>
+        <td class="td-price" style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">{{ item.unit_price|floatformat:0 }}</td>
+        <td class="td-total" style="text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--success)">{{ item.subtotal|floatformat:0 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Discount -->
+  {% if sale.discount > 0 %}
+  <div class="d-flex justify-content-between mb-2">
+    <span class="text-muted" style="font-size:13px">Chegirma:</span>
+    <span style="color:var(--warning);font-family:'JetBrains Mono',monospace;font-size:13px">
+      −{{ sale.discount|floatformat:0 }} so'm
+    </span>
+  </div>
+  {% endif %}
+
+  <!-- Total -->
+  <div class="receipt-total-box">
+    <span class="fw-700 text-white" style="font-size:15px">JAMI:</span>
+    <span style="font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--success)">
+      {{ sale.total_amount|floatformat:0 }} so'm
+    </span>
+  </div>
+
+  {% if sale.notes %}
+  <div class="mt-3 text-muted" style="font-size:12px;background:var(--primary);border-radius:8px;padding:10px">
+    📝 {{ sale.notes }}
+  </div>
+  {% endif %}
+
+  <!-- Actions -->
+  <div class="receipt-actions">
+    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary d-flex align-items-center gap-1" style="font-size:13px">
+      <i class="bi bi-house"></i> Dashboard
+    </a>
+    <a href="{% url 'pos' %}" class="btn-accent d-flex align-items-center gap-1" style="font-size:13px;padding:9px 14px">
+      <i class="bi bi-cart-plus"></i> Yangi sotuv
+    </a>
+    <a href="{% url 'receipt_print' sale.id %}" class="btn btn-outline-primary d-flex align-items-center gap-1" target="_blank" style="font-size:13px">
+      <i class="bi bi-printer"></i> Chop
+    </a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django
+*.log
+*.pot
+*.pyc
+db.sqlite3
+db.sqlite3-journal
+media/
+
+# Django migrations (optional)
+# */migrations/*
+# !*/migrations/__init__.py
+
+# Static files
+staticfiles/
+static/
+
+# Environment variables
+.env
+.env.*
+*.env
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# PythonAnywhere
+.pythonanywhere/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# pytest
+.pytest_cache/
+
+# coverage
+.coverage
+htmlcov/
+
+# mypy
+.mypy_cache/
+
+# logs
+logs/
+*.log
+
+# celery
+celerybeat-schedule
+
+# node
+node_modules/
+
+# build
+build/
+dist/
+*.egg-info/
+
+# secrets
+secret.key

@@ -1,0 +1,506 @@
+{% extends "base.html" %}
+{% block title %}Mahsulotlar – POS Pro{% endblock %}
+{% block page_title %}Mahsulotlar boshqaruvi{% endblock %}
+
+{% block extra_css %}
+.product-row-card {
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 16px; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 14px; transition: border-color .2s;
+}
+.product-row-card:hover { border-color: var(--accent); }
+.prod-thumb {
+  width: 52px; height: 52px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(79,70,229,.2), rgba(99,102,241,.1));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; overflow: hidden;
+}
+.prod-thumb img { width:100%; height:100%; object-fit:cover; border-radius:10px; }
+.prod-name { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.prod-cat  { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* Image upload zone */
+.img-upload-zone {
+  border: 2px dashed var(--border); border-radius: 12px;
+  padding: 20px; text-align: center; cursor: pointer;
+  transition: all .2s; background: var(--bg-sunken);
+}
+.img-upload-zone:hover { border-color: var(--accent); background: rgba(79,70,229,.05); }
+.img-upload-zone.has-file { border-color: var(--success); background: rgba(16,185,129,.05); }
+.img-preview { width:80px; height:80px; border-radius:10px; object-fit:cover; margin:0 auto 8px; display:block; }
+.img-upload-label { font-size:12px; color:var(--text-muted); cursor:pointer; }
+.img-upload-label b { color:var(--accent-light); }
+
+/* Mobile: product cards stack */
+@media (max-width: 576px) {
+  .product-row-card { gap: 8px; padding: 10px 10px; }
+  .prod-thumb { width: 44px; height: 44px; }
+  .prod-name { font-size: 13px; }
+  .prod-cat  { font-size: 10px; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="d-flex gap-2 flex-wrap mb-3 align-items-center">
+  <button class="btn-accent" data-bs-toggle="modal" data-bs-target="#addProductModal" style="font-size:13px;padding:8px 12px">
+    <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline"> Mahsulot</span>
+  </button>
+  <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#addCategoryModal" style="font-size:13px;padding:7px 12px">
+    <i class="bi bi-tag"></i><span class="d-none d-sm-inline"> Kategoriya</span>
+  </button>
+  <div class="flex-grow-1" style="min-width:140px">
+    <input type="text" class="form-control" id="productSearch"
+      placeholder="🔍 Qidirish..." oninput="filterProducts(this.value)">
+  </div>
+</div>
+
+<!-- Products list -->
+<div id="productsContainer">
+  {% for product in products %}
+  <div class="product-row-card" id="prod-row-{{ product.id }}" data-name="{{ product.name|lower }}">
+
+    <!-- Thumb -->
+    <div class="prod-thumb">
+      {% if product.image %}
+        <img src="{{ product.image.url }}" alt="{{ product.name }}"
+             onerror="this.parentElement.innerHTML='📦'">
+      {% else %}📦{% endif %}
+    </div>
+
+    <!-- Info -->
+    <div class="flex-grow-1 overflow-hidden">
+      <div class="prod-name">{{ product.name }}</div>
+      <div class="prod-cat">{{ product.category.name|default:"Kategoriyasiz" }}</div>
+    </div>
+
+    <!-- Prices -->
+    <div class="text-center d-none d-md-block" style="min-width:90px">
+      <div style="font-size:10px;color:var(--text-muted)">Kelgan</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:13px">{{ product.cost_price|floatformat:0 }}</div>
+    </div>
+    <div class="text-center d-none d-md-block" style="min-width:90px">
+      <div style="font-size:10px;color:var(--text-muted)">Sotuv</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--success);font-weight:700">{{ product.sale_price|floatformat:0 }}</div>
+    </div>
+    <div class="text-center d-none d-lg-block" style="min-width:70px">
+      <div style="font-size:10px;color:var(--text-muted)">Foyda</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#34d399">+{{ product.profit_per_item|floatformat:0 }}</div>
+    </div>
+
+    <!-- Unit -->
+    <div class="text-center d-none d-sm-block" style="min-width:60px">
+      <span style="background:rgba(99,102,241,.12);color:#818cf8;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700">{{ product.get_unit_display }}</span>
+    </div>
+
+    <!-- Stock -->
+    <div class="text-center" style="min-width:72px">
+      {% if product.stock == 0 %}
+        <span style="background:rgba(239,68,68,.15);color:var(--danger);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700">0 {{ product.get_unit_display }}</span>
+      {% elif product.stock < 5 %}
+        <span style="background:rgba(245,158,11,.15);color:var(--warning);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700">{{ product.stock }} {{ product.get_unit_display }} ⚠</span>
+      {% else %}
+        <span style="background:rgba(16,185,129,.15);color:var(--success);padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700">{{ product.stock }} {{ product.get_unit_display }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Actions -->
+    <div class="d-flex gap-1 flex-shrink-0">
+      <button class="btn btn-sm btn-outline-success"
+        onclick="openStockModal({{ product.id }}, '{{ product.name|escapejs }}')" title="Kirim">
+        <i class="bi bi-plus-circle"></i>
+      </button>
+      <button class="btn btn-sm btn-outline-secondary"
+        onclick="openEditModal({{ product.id }}, '{{ product.name|escapejs }}', {{ product.cost_price }}, {{ product.sale_price }}, {{ product.stock }}, '{{ product.unit }}', '{% if product.image %}{{ product.image.url }}{% endif %}')"
+        title="Tahrirlash">
+        <i class="bi bi-pencil"></i>
+      </button>
+    </div>
+  </div>
+  {% empty %}
+  <div class="text-center text-muted py-5">
+    <div style="font-size:48px;margin-bottom:12px">📦</div>
+    Mahsulotlar yo'q. Birinchi mahsulotni qo'shing!
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── ADD PRODUCT MODAL ─────────────────────────── -->
+<div class="modal fade" id="addProductModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-700"><i class="bi bi-box-seam"></i> Yangi mahsulot</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+
+        <!-- Rasm yuklash -->
+        <div class="mb-3">
+          <label class="form-label">Rasm (ixtiyoriy)</label>
+          <div class="img-upload-zone" id="addImgZone" onclick="document.getElementById('addProductImg').click()">
+            <img id="addImgPreview" class="img-preview" src="" alt="" style="display:none">
+            <div id="addImgPlaceholder">
+              <div style="font-size:28px;margin-bottom:6px">🖼️</div>
+              <div class="img-upload-label"><b>Rasm tanlash</b> yoki bu yerga tashlang</div>
+              <div class="img-upload-label" style="margin-top:3px">JPG, PNG, WEBP · Max 5MB · Avtomatik kichraytiriladi</div>
+            </div>
+          </div>
+          <input type="file" id="addProductImg" accept="image/*" style="display:none" onchange="previewImage(this, 'addImgPreview', 'addImgZone', 'addImgPlaceholder')">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Mahsulot nomi *</label>
+          <input type="text" class="form-control" id="newProductName" placeholder="Masalan: Coca-Cola 0.5l">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Kategoriya *</label>
+          <select class="form-select" id="newProductCategory">
+            <option value="">Tanlang...</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2">
+          <div class="col">
+            <label class="form-label">Kelgan narxi *</label>
+            <input type="number" class="form-control" id="newProductCost" placeholder="0" min="0">
+          </div>
+          <div class="col">
+            <label class="form-label">Sotuv narxi *</label>
+            <input type="number" class="form-control" id="newProductSale" placeholder="0" min="0">
+          </div>
+        </div>
+        <div class="row g-2 mt-1">
+          <div class="col">
+            <label class="form-label">Boshlang'ich miqdor</label>
+            <input type="number" class="form-control" id="newProductStock" value="0" min="0">
+          </div>
+          <div class="col">
+            <label class="form-label">O'lchov birligi</label>
+            <select class="form-select" id="newProductUnit">
+              <option value="dona">Dona</option>
+              <option value="kg">Kilogram (kg)</option>
+              <option value="g">Gram (g)</option>
+              <option value="litr">Litr</option>
+              <option value="ml">Millilitr (ml)</option>
+              <option value="metr">Metr</option>
+              <option value="sm">Santimetr (sm)</option>
+              <option value="quti">Quti</option>
+              <option value="juft">Juft</option>
+              <option value="paket">Paket</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt-2">
+          <label class="form-label">Shtrix-kod</label>
+          <input type="text" class="form-control" id="newProductBarcode" placeholder="Ixtiyoriy">
+        </div>
+
+        <!-- Foyda preview -->
+        <div id="profitPreview" style="display:none;margin-top:12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:10px 14px;">
+          <span style="font-size:12px;color:var(--text-muted)">Foyda: </span>
+          <span id="profitValue" style="color:var(--success);font-weight:800;font-family:'JetBrains Mono',monospace"></span>
+          <span id="marginValue" style="color:var(--text-muted);font-size:12px;margin-left:8px"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Bekor</button>
+        <button class="btn-accent" onclick="saveProduct()" id="saveProductBtn">
+          <i class="bi bi-check2"></i> Saqlash
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── EDIT PRODUCT MODAL ────────────────────────── -->
+<div class="modal fade" id="editProductModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-700"><i class="bi bi-pencil"></i> Tahrirlash</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editProductId">
+
+        <!-- Rasm -->
+        <div class="mb-3">
+          <label class="form-label">Rasm</label>
+          <div class="img-upload-zone" id="editImgZone" onclick="document.getElementById('editProductImg').click()">
+            <img id="editImgPreview" class="img-preview" src="" alt="" style="display:none">
+            <div id="editImgPlaceholder">
+              <div style="font-size:24px;margin-bottom:4px">🖼️</div>
+              <div class="img-upload-label"><b>Rasmni o'zgartirish</b></div>
+            </div>
+          </div>
+          <input type="file" id="editProductImg" accept="image/*" style="display:none"
+            onchange="previewImage(this, 'editImgPreview', 'editImgZone', 'editImgPlaceholder')">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Nomi</label>
+          <input type="text" class="form-control" id="editProductName">
+        </div>
+        <div class="row g-2">
+          <div class="col">
+            <label class="form-label">Kelgan narxi</label>
+            <input type="number" class="form-control" id="editProductCost" min="0">
+          </div>
+          <div class="col">
+            <label class="form-label">Sotuv narxi</label>
+            <input type="number" class="form-control" id="editProductSale" min="0">
+          </div>
+        </div>
+        <div class="row g-2 mt-1">
+          <div class="col">
+            <label class="form-label">Ombor miqdori</label>
+            <input type="number" class="form-control" id="editProductStock" min="0">
+          </div>
+          <div class="col">
+            <label class="form-label">O'lchov birligi</label>
+            <select class="form-select" id="editProductUnit">
+              <option value="dona">Dona</option>
+              <option value="kg">Kilogram (kg)</option>
+              <option value="g">Gram (g)</option>
+              <option value="litr">Litr</option>
+              <option value="ml">Millilitr (ml)</option>
+              <option value="metr">Metr</option>
+              <option value="sm">Santimetr (sm)</option>
+              <option value="quti">Quti</option>
+              <option value="juft">Juft</option>
+              <option value="paket">Paket</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Bekor</button>
+        <button class="btn-accent" onclick="updateProduct()"><i class="bi bi-check2"></i> Yangilash</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADD STOCK MODAL ───────────────────────────── -->
+<div class="modal fade" id="addStockModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-700"><i class="bi bi-box-arrow-in-down"></i> Kirim</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="fw-700 text-white mb-3" id="stockModalProductName"></div>
+        <input type="hidden" id="stockModalProductId">
+        <div class="mb-3">
+          <label class="form-label">Miqdor</label>
+          <input type="number" class="form-control" id="stockAddQty" min="1" value="1">
+        </div>
+        <div>
+          <label class="form-label">Sabab</label>
+          <input type="text" class="form-control" id="stockAddReason" value="Yangi kirim">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Bekor</button>
+        <button class="btn-success-custom" onclick="addStock()"><i class="bi bi-plus-lg"></i> Qo'shish</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADD CATEGORY MODAL ────────────────────────── -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-700"><i class="bi bi-tag"></i> Kategoriya</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label">Nom</label>
+        <input type="text" class="form-control" id="newCatName" placeholder="Masalan: Ichimliklar">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Bekor</button>
+        <button class="btn-accent" onclick="saveCategory()">Saqlash</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const csrfToken = '{{ csrf_token }}';
+
+// ── Filter ──────────────────────────────────────────────────
+function filterProducts(q) {
+  document.querySelectorAll('.product-row-card').forEach(el => {
+    el.style.display = el.dataset.name.includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+// ── Image preview ───────────────────────────────────────────
+function previewImage(input, previewId, zoneId, placeholderId) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const preview = document.getElementById(previewId);
+    const zone    = document.getElementById(zoneId);
+    const ph      = document.getElementById(placeholderId);
+    preview.src = e.target.result;
+    preview.style.display = 'block';
+    ph.style.display = 'none';
+    zone.classList.add('has-file');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Foyda preview ───────────────────────────────────────────
+['newProductCost','newProductSale'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateProfitPreview);
+});
+function updateProfitPreview() {
+  const cost = parseFloat(document.getElementById('newProductCost').value) || 0;
+  const sale = parseFloat(document.getElementById('newProductSale').value) || 0;
+  const profit = sale - cost;
+  const div = document.getElementById('profitPreview');
+  if (cost > 0 && sale > 0) {
+    div.style.display = 'block';
+    document.getElementById('profitValue').textContent = profit.toLocaleString() + " so'm";
+    const margin = cost > 0 ? ((profit / cost) * 100).toFixed(1) : 0;
+    document.getElementById('marginValue').textContent = `(${margin}% margin)`;
+    document.getElementById('profitValue').style.color = profit >= 0 ? 'var(--success)' : 'var(--danger)';
+  } else {
+    div.style.display = 'none';
+  }
+}
+
+// ── Save product ────────────────────────────────────────────
+async function saveProduct() {
+  const btn = document.getElementById('saveProductBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saqlanmoqda...';
+
+  const fd = new FormData();
+  fd.append('name',        document.getElementById('newProductName').value);
+  fd.append('category',    document.getElementById('newProductCategory').value);
+  fd.append('cost_price',  document.getElementById('newProductCost').value);
+  fd.append('sale_price',  document.getElementById('newProductSale').value);
+  fd.append('stock',       document.getElementById('newProductStock').value);
+  fd.append('unit',        document.getElementById('newProductUnit').value);
+  fd.append('barcode',     document.getElementById('newProductBarcode').value);
+  fd.append('csrfmiddlewaretoken', csrfToken);
+
+  const imgFile = document.getElementById('addProductImg').files[0];
+  if (imgFile) fd.append('image', imgFile);
+
+  try {
+    const res  = await fetch('{% url "product_create" %}', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      showToast('✅ Mahsulot qo\'shildi!', 'success');
+      setTimeout(() => location.reload(), 700);
+    } else {
+      showToast('❌ ' + data.error, 'danger');
+    }
+  } catch(e) {
+    showToast('Xatolik yuz berdi!', 'danger');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="bi bi-check2"></i> Saqlash';
+}
+
+// ── Edit modal ──────────────────────────────────────────────
+function openEditModal(id, name, cost, sale, stock, unit, imgUrl) {
+  document.getElementById('editProductId').value   = id;
+  document.getElementById('editProductName').value = name;
+  document.getElementById('editProductCost').value = cost;
+  document.getElementById('editProductSale').value = sale;
+  document.getElementById('editProductStock').value= stock;
+  document.getElementById('editProductUnit').value = unit || 'dona';
+
+  const preview = document.getElementById('editImgPreview');
+  const ph      = document.getElementById('editImgPlaceholder');
+  const zone    = document.getElementById('editImgZone');
+  if (imgUrl) {
+    preview.src = imgUrl;
+    preview.style.display = 'block';
+    ph.style.display = 'none';
+    zone.classList.add('has-file');
+  } else {
+    preview.src = '';
+    preview.style.display = 'none';
+    ph.style.display = 'block';
+    zone.classList.remove('has-file');
+  }
+  new bootstrap.Modal(document.getElementById('editProductModal')).show();
+}
+
+async function updateProduct() {
+  const id = document.getElementById('editProductId').value;
+  const fd = new FormData();
+  fd.append('name',       document.getElementById('editProductName').value);
+  fd.append('cost_price', document.getElementById('editProductCost').value);
+  fd.append('sale_price', document.getElementById('editProductSale').value);
+  fd.append('stock',      document.getElementById('editProductStock').value);
+  fd.append('unit',       document.getElementById('editProductUnit').value);
+  fd.append('csrfmiddlewaretoken', csrfToken);
+
+  const imgFile = document.getElementById('editProductImg').files[0];
+  if (imgFile) fd.append('image', imgFile);
+
+  const res  = await fetch(`/products/${id}/update/`, { method: 'POST', body: fd });
+  const data = await res.json();
+  if (data.success) {
+    showToast('✅ Yangilandi!', 'success');
+    setTimeout(() => location.reload(), 700);
+  } else {
+    showToast('❌ ' + data.error, 'danger');
+  }
+}
+
+// ── Stock add ───────────────────────────────────────────────
+function openStockModal(id, name) {
+  document.getElementById('stockModalProductId').value     = id;
+  document.getElementById('stockModalProductName').textContent = name;
+  document.getElementById('stockAddQty').value = 1;
+  new bootstrap.Modal(document.getElementById('addStockModal')).show();
+}
+
+async function addStock() {
+  const id = document.getElementById('stockModalProductId').value;
+  const fd = new FormData();
+  fd.append('quantity', document.getElementById('stockAddQty').value);
+  fd.append('reason',   document.getElementById('stockAddReason').value);
+  fd.append('csrfmiddlewaretoken', csrfToken);
+  const res = await fetch(`/products/${id}/stock/`, { method: 'POST', body: fd });
+  if (res.ok) { showToast('✅ Kirim qo\'shildi!', 'success'); setTimeout(() => location.reload(), 700); }
+}
+
+// ── Category ────────────────────────────────────────────────
+async function saveCategory() {
+  const fd = new FormData();
+  fd.append('name', document.getElementById('newCatName').value);
+  fd.append('csrfmiddlewaretoken', csrfToken);
+  const res  = await fetch('{% url "category_create" %}', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (data.success) { showToast('✅ Kategoriya qo\'shildi!', 'success'); setTimeout(() => location.reload(), 700); }
+  else showToast('❌ ' + data.error, 'danger');
+}
+</script>
+
+/* ── Light mode: product list rows ── */
+[data-theme="light"] .product-row-card          { background: var(--bg-surface); border-color: var(--border); }
+[data-theme="light"] .product-row-card:hover    { border-color: var(--accent); background: var(--bg-hover); }
+[data-theme="light"] .img-upload-zone           { background: var(--bg-sunken); border-color: var(--border); }
+[data-theme="light"] .img-upload-zone:hover     { border-color: var(--accent); background: var(--bg-hover); }
+[data-theme="light"] .profit-preview            { background: var(--bg-sunken); border-color: var(--border); }
+[data-theme="light"] .profit-preview-row span:last-child { color: var(--text-primary); }
+
+{% endblock %}

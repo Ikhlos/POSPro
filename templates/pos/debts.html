@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Qarzlar – POS Pro{% endblock %}
+{% block page_title %}Qarzlar boshqaruvi{% endblock %}
+
+{% block extra_css %}
+.debts-filter {
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+}
+.debts-filter input,
+.debts-filter select {
+  background: var(--bg-sunken); border: 1px solid var(--border);
+  color: var(--text-primary); border-radius: 8px; padding: 7px 12px;
+  font-size: 13px; font-family: 'Nunito', sans-serif; flex: 1; min-width: 120px;
+  color-scheme: inherit;
+}
+.debts-filter input:focus,
+.debts-filter select:focus {
+  outline: none; border-color: var(--accent);
+}
+{% endblock %}
+
+{% block content %}
+
+<form method="get" class="debts-filter">
+  <input type="text" name="q" placeholder="🔍 Mijoz, telefon yoki chek..." value="{{ q }}">
+  <select name="status" style="max-width:160px">
+    <option value="">Barcha holat</option>
+    <option value="active"   {% if status == 'active' %}selected{% endif %}>Aktiv</option>
+    <option value="overdue"  {% if status == 'overdue' %}selected{% endif %}>Kechiktirilgan</option>
+    <option value="paid"     {% if status == 'paid' %}selected{% endif %}>Yopilgan</option>
+  </select>
+  <button type="submit" class="btn-accent" style="padding:7px 14px;font-size:13px">Filter</button>
+  {% if q or status %}
+  <a href="{% url 'debt_list' %}" class="btn btn-sm btn-outline-secondary">✕ Tozalash</a>
+  {% endif %}
+</form>
+
+<div class="data-table">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Mijoz</th>
+          <th>Telefon</th>
+          <th>Chek #</th>
+          <th>Jami</th>
+          <th>To'langan</th>
+          <th>Qolgan</th>
+          <th>Muddati</th>
+          <th>Holat</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for debt in page_obj %}
+        <tr>
+          <td style="white-space:nowrap">
+            {% if debt.customer %}
+              {{ debt.customer.name }}
+            {% else %}
+              {{ debt.customer_name }}
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap">
+            {% if debt.customer %}
+              {{ debt.customer.phone }}
+            {% else %}
+              {{ debt.customer_phone }}
+            {% endif %}
+          </td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:11px">
+            <a href="{% url 'receipt' debt.sale.id %}" style="color:var(--accent-light);text-decoration:none">
+              {{ debt.sale.receipt_number }}
+            </a>
+          </td>
+          <td style="font-family:'JetBrains Mono',monospace;white-space:nowrap">
+            {{ debt.total_amount|floatformat:0 }}
+          </td>
+          <td style="font-family:'JetBrains Mono',monospace;white-space:nowrap;color:var(--success)">
+            {{ debt.paid_amount|floatformat:0 }}
+          </td>
+          <td style="font-family:'JetBrains Mono',monospace;white-space:nowrap;color:var(--danger)">
+            {{ debt.remaining_amount|floatformat:0 }}
+          </td>
+          <td style="white-space:nowrap">{{ debt.due_date|date:"d.m.Y" }}</td>
+          <td>
+            {% if debt.status == 'active' %}
+              <span class="badge bg-warning text-dark">Aktiv</span>
+            {% elif debt.status == 'overdue' %}
+              <span class="badge bg-danger">Kechiktirilgan</span>
+            {% else %}
+              <span class="badge bg-success">Yopilgan</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-5">
+            <div style="font-size:40px;margin-bottom:8px">📂</div>
+            Qarz yozuvlari topilmadi
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% include "pos/partials/pagination.html" %}
+</div>
+
+{% endblock %}
+

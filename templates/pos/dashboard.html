@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – POS Pro{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+.filter-bar {
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.filter-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+.filter-input {
+  background: var(--bg-sunken); border: 1px solid var(--border);
+  color: var(--text-primary); border-radius: 8px; padding: 6px 10px;
+  font-size: 13px; font-family: 'Nunito', sans-serif; min-width: 0; flex: 1;
+  color-scheme: inherit;
+}
+.filter-input:focus { outline: none; border-color: var(--accent); }
+/* Date picker native icon rengi */
+[data-theme="light"] .filter-input[type="date"]::-webkit-calendar-picker-indicator { filter: none; opacity: .6; }
+[data-theme="dark"]  .filter-input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .5; }
+.filter-btn {
+  background: var(--accent); color: var(--text-primary); border: none;
+  border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.quick-btn {
+  padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
+  background: var(--bg-sunken); color: var(--text-muted);
+  border: 1px solid var(--border); cursor: pointer;
+  text-decoration: none; display: inline-block; white-space: nowrap; transition: all .18s;
+}
+.quick-btn:hover, .quick-btn.active { background: var(--accent); color: var(--text-primary); border-color: var(--accent); }
+
+/* Stat grid responsive */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px; margin-bottom: 16px;
+}
+@media (min-width: 768px)  { .stat-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1200px) { .stat-grid { grid-template-columns: repeat(6, 1fr); } }
+
+/* Chart */
+.chart-wrap { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.chart-bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; }
+.bar-group  { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; min-width: 0; }
+.bar-pair   { display: flex; gap: 2px; align-items: flex-end; width: 100%; height: 100%; }
+.bar {
+  flex: 1; border-radius: 3px 3px 0 0; min-height: 3px;
+  cursor: pointer; position: relative; transition: opacity .2s;
+}
+.bar:hover { opacity: .8; }
+.bar-tip {
+  position: absolute; bottom: 105%; left: 50%; transform: translateX(-50%);
+  background: var(--bg-sunken); border: 1px solid var(--border);
+  border-radius: 6px; padding: 3px 7px; font-size: 10px; white-space: nowrap;
+  opacity: 0; pointer-events: none; z-index: 10; transition: opacity .15s;
+}
+.bar:hover .bar-tip { opacity: 1; }
+.bar-label { font-size: 9px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* Top products */
+.top-prod-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0; border-bottom: 1px solid rgba(45,53,72,.5);
+}
+.top-prod-item:last-child { border-bottom: none; }
+{% endblock %}
+
+{% block content %}
+<!-- FILTER BAR -->
+<form method="get" class="filter-bar">
+  <span class="filter-label d-none d-sm-inline">📅</span>
+  <input type="date" name="date_from" class="filter-input" value="{{ date_from }}" style="max-width:150px">
+  <span style="color:var(--text-muted);font-size:13px">—</span>
+  <input type="date" name="date_to"   class="filter-input" value="{{ date_to }}"   style="max-width:150px">
+  <button type="submit" class="filter-btn">Filter</button>
+  <div class="d-flex gap-2 ms-auto flex-wrap">
+    <a href="?date_from={% now "Y-m-d" %}&date_to={% now "Y-m-d" %}" class="quick-btn {% if is_today %}active{% endif %}">Bugun</a>
+    <a href="#" class="quick-btn" id="weekBtn">Hafta</a>
+    <a href="#" class="quick-btn" id="monthBtn">Oy</a>
+  </div>
+</form>
+
+<!-- STAT CARDS -->
+<div class="stat-grid">
+
+  <!-- Tushum -->
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(79,70,229,.15);color:var(--accent-light)"><i class="bi bi-cash-stack"></i></div>
+    <div class="stat-value">{{ period_revenue|floatformat:0 }}</div>
+    <div class="stat-label">
+      {% if is_today %}Bugungi tushum{% else %}Period tushumi{% endif %}
+    </div>
+    <div class="stat-change text-success">{{ period_count }} sotuv</div>
+  </div>
+
+  <!-- Foyda -->
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(16,185,129,.15);color:var(--success)"><i class="bi bi-graph-up-arrow"></i></div>
+    <div class="stat-value" style="color:var(--success)">{{ period_profit|floatformat:0 }}</div>
+    <div class="stat-label">
+      {% if is_today %}Bugungi foyda{% else %}Period foydasi{% endif %}
+    </div>
+    {% if period_revenue %}
+    <div class="stat-change" style="color:var(--text-muted)">
+      {{ period_profit|floatformat:0 }} / {{ period_revenue|floatformat:0 }}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- O'rtacha chek -->
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(245,158,11,.15);color:var(--warning)"><i class="bi bi-receipt"></i></div>
+    <div class="stat-value">{{ period_avg_sale|floatformat:0 }}</div>
+    <div class="stat-label">O'rtacha chek</div>
+    <div class="stat-change text-muted">{{ period_items_count }} dona sotildi</div>
+  </div>
+
+  <!-- Chegirma -->
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(239,68,68,.12);color:#fb7185"><i class="bi bi-tag"></i></div>
+    <div class="stat-value" style="color:#fb7185">{{ period_discount|floatformat:0 }}</div>
+    <div class="stat-label">Chegirmalar</div>
+    <div class="stat-change text-muted">so'm</div>
+  </div>
+
+  <!-- Kam qolgan -->
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(239,68,68,.15);color:var(--danger)"><i class="bi bi-exclamation-triangle"></i></div>
+    <div class="stat-value" style="color:var(--danger)">{{ low_stock_products.count }}</div>
+    <div class="stat-label">Kam qolgan</div>
+    <div class="stat-change" style="color:var(--danger)">{{ out_of_stock.count }} tugagan</div>
+  </div>
+
+  <!-- Mahsulotlar -->
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(99,102,241,.15);color:#818cf8"><i class="bi bi-box-seam"></i></div>
+    <div class="stat-value">{{ total_products }}</div>
+    <div class="stat-label">Mahsulotlar</div>
+    <div class="stat-change text-muted">jami aktiv</div>
+  </div>
+
+</div>
+
+<!-- CHART + TOP -->
+<div class="row g-3 mb-3">
+  <div class="col-12 col-xl-8">
+    <div class="chart-wrap">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div>
+          <div style="font-weight:800;color:var(--text-primary);font-size:14px">Sotuv grafigi</div>
+          <div style="font-size:11px;color:var(--text-muted)">{{ date_from }} – {{ date_to }}</div>
+        </div>
+        <div class="d-flex gap-3">
+          <span style="font-size:11px;color:var(--text-muted)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent-light);margin-right:4px"></span>Tushum</span>
+          <span style="font-size:11px;color:var(--text-muted)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--success);margin-right:4px"></span>Foyda</span>
+        </div>
+      </div>
+      <div class="chart-bars" id="salesChart"></div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-4">
+    <div class="stat-card h-100">
+      <div style="font-weight:800;color:var(--text-primary);margin-bottom:10px;font-size:14px">🔥 Top mahsulotlar</div>
+      {% for p in top_products %}
+      <div class="top-prod-item">
+        <span style="font-size:11px;font-weight:800;color:{% if forloop.counter == 1 %}#f59e0b{% elif forloop.counter == 2 %}#94a3b8{% elif forloop.counter == 3 %}#b45309{% else %}var(--text-muted){% endif %};min-width:20px;text-align:center">#{{ forloop.counter }}</span>
+        <span style="flex:1;font-size:12px;font-weight:700;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.product__name }}</span>
+        <span style="font-size:11px;color:var(--text-muted);flex-shrink:0">{{ p.total_qty }}d</span>
+        <span style="font-size:11px;color:var(--success);font-family:'JetBrains Mono',monospace;flex-shrink:0;min-width:60px;text-align:right">{{ p.total_profit|floatformat:0 }}</span>
+      </div>
+      {% empty %}
+      <div class="text-muted text-center py-3" style="font-size:13px">Sotuv yo'q</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- INVENTORY TABLE -->
+{% if user.is_manager_or_above %}
+<div class="data-table mb-3">
+  <div class="d-flex align-items-center justify-content-between p-3" style="border-bottom:1px solid var(--border)">
+    <div style="font-weight:800;color:var(--text-primary);font-size:14px">📦 Ombor holati</div>
+    <a href="{% url 'product_list' %}" class="btn-accent" style="padding:6px 12px;font-size:12px">
+      <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline"> Mahsulot</span>
+    </a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Mahsulot</th><th>Kat.</th><th>Kelgan</th><th>Sotuv</th><th>Foyda</th><th>Ombor</th></tr>
+      </thead>
+      <tbody>
+        {% for p in products|slice:":20" %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if p.image %}<img src="{{ p.image.url }}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;flex-shrink:0">
+              {% else %}<div style="width:28px;height:28px;border-radius:6px;background:rgba(79,70,229,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0">📦</div>{% endif %}
+              <span class="fw-600 text-white" style="white-space:nowrap">{{ p.name|truncatechars:20 }}</span>
+            </div>
+          </td>
+          <td class="text-muted" style="white-space:nowrap">{{ p.category.name|default:"—"|truncatechars:10 }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;white-space:nowrap">{{ p.cost_price|floatformat:0 }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;color:var(--success);white-space:nowrap">{{ p.sale_price|floatformat:0 }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;color:#34d399;white-space:nowrap">+{{ p.profit_per_item|floatformat:0 }}</td>
+          <td>
+            {% if p.stock == 0 %}<span class="stock-out fw-700">0</span>
+            {% elif p.stock < 5 %}<span class="stock-low fw-700">{{ p.stock }} ⚠</span>
+            {% else %}<span class="stock-ok">{{ p.stock }}</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-3">Mahsulotlar yo'q</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="data-table mb-3">
+  <div class="p-3" style="border-bottom:1px solid var(--border)"><div style="font-weight:800;color:var(--text-primary);font-size:14px">📦 Ombordagi mahsulotlar</div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Mahsulot</th><th>Narxi</th><th>Ombor</th></tr></thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if p.image %}<img src="{{ p.image.url }}" style="width:26px;height:26px;border-radius:5px;object-fit:cover;flex-shrink:0">
+              {% else %}<div style="width:26px;height:26px;border-radius:5px;background:rgba(79,70,229,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px">📦</div>{% endif %}
+              <span class="fw-600 text-white">{{ p.name|truncatechars:22 }}</span>
+            </div>
+          </td>
+          <td style="font-family:'JetBrains Mono',monospace;color:var(--success);white-space:nowrap">{{ p.sale_price|floatformat:0 }}</td>
+          <td>{% if p.stock == 0 %}<span class="stock-out">0</span>{% elif p.stock < 5 %}<span class="stock-low">{{ p.stock }} ⚠</span>{% else %}<span class="stock-ok">{{ p.stock }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- RECENT SALES -->
+<div class="data-table">
+  <div class="d-flex align-items-center justify-content-between p-3" style="border-bottom:1px solid var(--border)">
+    <div style="font-weight:800;color:var(--text-primary);font-size:14px">🧾 So'nggi sotuvlar</div>
+    <a href="{% url 'sales_list' %}" style="color:var(--accent-light);font-size:13px;text-decoration:none;white-space:nowrap">Barchasi →</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Chek</th>
+          {% if user.is_manager_or_above %}<th>Sotuvchi</th>{% endif %}
+          <th>Summa</th>
+          <th>Foyda</th>
+          <th>To'lov</th>
+          <th class="d-none d-sm-table-cell">Vaqt</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sale in recent_sales %}
+        <tr>
+          <td style="font-family:'JetBrains Mono',monospace;color:var(--accent-light);font-size:11px;white-space:nowrap">{{ sale.receipt_number }}</td>
+          {% if user.is_manager_or_above %}<td class="text-muted" style="white-space:nowrap;font-size:12px">{{ sale.seller.get_full_name|default:sale.seller.username|truncatechars:12 }}</td>{% endif %}
+          <td class="fw-700 text-white" style="font-family:'JetBrains Mono',monospace;white-space:nowrap">{{ sale.total_amount|floatformat:0 }}</td>
+          <td style="font-family:'JetBrains Mono',monospace;color:var(--success);white-space:nowrap">+{{ sale.total_profit|floatformat:0 }}</td>
+          <td>
+            {% if sale.payment_method == 'cash' %}<span class="badge bg-success">Naqd</span>
+            {% elif sale.payment_method == 'card' %}<span class="badge bg-primary">Karta</span>
+            {% else %}<span class="badge bg-info">O't.</span>{% endif %}
+          </td>
+          <td class="text-muted d-none d-sm-table-cell" style="font-size:11px;white-space:nowrap">{{ sale.created_at|date:"d.m H:i" }}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{% url 'receipt' sale.id %}" class="btn btn-sm btn-outline-secondary" style="padding:3px 7px"><i class="bi bi-eye"></i></a>
+              <a href="{% url 'receipt_print' sale.id %}" class="btn btn-sm btn-outline-primary" style="padding:3px 7px" target="_blank"><i class="bi bi-printer"></i></a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">Sotuv yo'q</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chartData = {{ chart_data|safe }};
+const maxVal = Math.max(...chartData.map(d => Math.max(d.revenue, d.profit)), 1);
+const container = document.getElementById('salesChart');
+chartData.forEach(d => {
+  const rh = Math.max((d.revenue / maxVal) * 100, 2);
+  const ph = Math.max((d.profit  / maxVal) * 100, 2);
+  container.innerHTML += `
+    <div class="bar-group">
+      <div class="bar-pair">
+        <div class="bar" style="height:${rh}%;background:linear-gradient(180deg,#818cf8,#4f46e5)">
+          <div class="bar-tip">${parseInt(d.revenue).toLocaleString()} so'm</div>
+        </div>
+        <div class="bar" style="height:${ph}%;background:linear-gradient(180deg,#34d399,#10b981)">
+          <div class="bar-tip">+${parseInt(d.profit).toLocaleString()}</div>
+        </div>
+      </div>
+      <div class="bar-label">${d.date}</div>
+    </div>`;
+});
+
+(function(){
+  const today = new Date(), fmt = d => d.toISOString().slice(0,10);
+  const w = new Date(today); w.setDate(today.getDate()-6);
+  const m = new Date(today); m.setDate(today.getDate()-29);
+  document.getElementById('weekBtn').href  = `?date_from=${fmt(w)}&date_to=${fmt(today)}`;
+  document.getElementById('monthBtn').href = `?date_from=${fmt(m)}&date_to=${fmt(today)}`;
+})();
+</script>
+{% endblock %}

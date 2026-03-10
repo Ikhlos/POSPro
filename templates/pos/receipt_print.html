@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Chek – {{ sale.receipt_number }}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    background: #fff;
+    color: #000;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .receipt {
+    width: 80mm;
+    max-width: 80mm;
+    margin: 0 auto;
+    padding: 10px 5px;
+  }
+
+  .center { text-align: center; }
+  .right { text-align: right; }
+  .bold { font-weight: 700; }
+  .divider { border-top: 1px dashed #000; margin: 8px 0; }
+  .divider-double { border-top: 2px solid #000; margin: 8px 0; }
+
+  .shop-name { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+  .shop-sub { font-size: 11px; color: #444; }
+
+  .item-row { display: flex; justify-content: space-between; margin: 3px 0; }
+  .item-name { flex: 1; overflow: hidden; }
+  .item-right { flex-shrink: 0; margin-left: 8px; }
+
+  .total-row { display: flex; justify-content: space-between; font-weight: 700; font-size: 15px; margin: 4px 0; }
+
+  .barcode { font-size: 24px; letter-spacing: 4px; }
+  .thanks { font-size: 12px; color: #555; }
+
+  @media print {
+    body { margin: 0; }
+    .no-print { display: none; }
+    .receipt { width: 80mm; }
+    @page { margin: 2mm; size: 80mm auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="receipt">
+  <!-- Header -->
+  <div class="center" style="margin-bottom:8px">
+    <div class="shop-name">POS PRO</div>
+    <div class="shop-sub">Savdo tizimi</div>
+    <div class="shop-sub">Tel: +998 90 000-00-00</div>
+  </div>
+
+  <div class="divider-double"></div>
+
+  <!-- Sale info -->
+  <div class="item-row">
+    <span>Chek #:</span>
+    <span class="bold">{{ sale.receipt_number }}</span>
+  </div>
+  <div class="item-row">
+    <span>Sana:</span>
+    <span>{{ sale.created_at|date:"d.m.Y" }}</span>
+  </div>
+  <div class="item-row">
+    <span>Vaqt:</span>
+    <span>{{ sale.created_at|date:"H:i" }}</span>
+  </div>
+  <div class="item-row">
+    <span>Sotuvchi:</span>
+    <span>{{ sale.seller.get_full_name|default:sale.seller.username }}</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Items -->
+  {% for item in sale.items.all %}
+  <div style="margin-bottom:5px">
+    <div class="item-name bold">{{ item.product.name }}</div>
+    <div class="item-row">
+      <span>  {{ item.quantity }} x {{ item.unit_price|floatformat:0 }}</span>
+      <span class="bold">{{ item.subtotal|floatformat:0 }} so'm</span>
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="divider"></div>
+
+  <!-- Totals -->
+  {% if sale.discount > 0 %}
+  <div class="item-row">
+    <span>Subtotal:</span>
+    <span>{{ sale.items.all|length }} ta</span>
+  </div>
+  <div class="item-row">
+    <span>Chegirma:</span>
+    <span>-{{ sale.discount|floatformat:0 }} so'm</span>
+  </div>
+  {% endif %}
+
+  <div class="divider-double"></div>
+
+  <div class="total-row">
+    <span>JAMI:</span>
+    <span>{{ sale.total_amount|floatformat:0 }} so'm</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="item-row">
+    <span>To'lov:</span>
+    <span class="bold">
+      {% if sale.payment_method == 'cash' %}NAQD
+      {% elif sale.payment_method == 'card' %}KARTA
+      {% else %}O'TKAZMA{% endif %}
+    </span>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Footer -->
+  <div class="center" style="margin-top:10px">
+    <div class="barcode">||||| |||| |||||</div>
+    <div style="font-size:10px;margin-top:2px">{{ sale.receipt_number }}</div>
+    <div class="divider"></div>
+    <div class="thanks">Xarid uchun rahmat!</div>
+    <div class="thanks">Yana tashrif buyuring!</div>
+  </div>
+</div>
+
+<!-- Print button (hidden when printing) -->
+<div class="no-print" style="text-align:center;margin:20px">
+  <button onclick="window.print()" style="
+    background:#4f46e5;color:#fff;border:none;padding:12px 32px;
+    border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-right:10px">
+    🖨️ Chop etish
+  </button>
+  <button onclick="window.close()" style="
+    background:#374151;color:#fff;border:none;padding:12px 24px;
+    border-radius:10px;font-size:15px;cursor:pointer">
+    Yopish
+  </button>
+</div>
+
+<script>
+  // Auto print on load
+  window.onload = function() {
+    setTimeout(() => window.print(), 300);
+  }
+</script>
+</body>
+</html>

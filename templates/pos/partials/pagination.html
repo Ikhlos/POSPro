@@ -1,0 +1,13 @@
+{% if page_obj.has_other_pages %}
+<div class="d-flex justify-content-center align-items-center gap-2 p-3" style="border-top:1px solid var(--border)">
+  {% if page_obj.has_previous %}
+  <a href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}{% if request.GET.payment %}&payment={{ request.GET.payment }}{% endif %}"
+     class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
+  {% endif %}
+  <span style="font-size:13px;font-weight:700;color:#fff">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+  <a href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}{% if request.GET.payment %}&payment={{ request.GET.payment }}{% endif %}"
+     class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
+  {% endif %}
+</div>
+{% endif %}
